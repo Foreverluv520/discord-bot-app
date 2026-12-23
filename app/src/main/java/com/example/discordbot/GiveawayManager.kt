@@ -136,12 +136,15 @@ class GiveawayManager(
                     api.replyInteraction(id, token, "❌ 只有抽獎發起者或管理員可以重抽！", true)
                     return true
                 }
+                if (!g.ended) {
+                    api.replyInteraction(id, token, "❌ 抽獎還沒結束，結束後才能重抽喔！", true)
+                    return true
+                }
                 val joined = g.participants.toList()
                 if (joined.isEmpty()) {
                     api.replyInteraction(id, token, "❌ 沒有人參加，無法重抽！", true)
                     return true
                 }
-                g.ended = true
                 g.winners = joined.shuffled().take(g.winnerCount)
                 saveToPrefs()
                 updateGiveawayMessage(g)
@@ -211,7 +214,7 @@ class GiveawayManager(
             .put(JSONObject().put("type", 2).put("style", 3).put("label", "🎉 參與抽獎 (${g.participants.size})").put("custom_id", "giveaway_join:${g.id}").put("disabled", g.ended))
             .put(JSONObject().put("type", 2).put("style", 2).put("label", "ℹ️ 查看參與者").put("custom_id", "giveaway_list:${g.id}"))
         val row2 = JSONArray()
-            .put(JSONObject().put("type", 2).put("style", 2).put("label", "••• 重抽").put("custom_id", "giveaway_reroll:${g.id}"))
+            .put(JSONObject().put("type", 2).put("style", 2).put("label", "••• 重抽").put("custom_id", "giveaway_reroll:${g.id}").put("disabled", !g.ended))
             .put(JSONObject().put("type", 2).put("style", 4).put("label", "❌ 結束抽獎").put("custom_id", "giveaway_end:${g.id}").put("disabled", g.ended))
 
         val components = JSONArray()
@@ -228,6 +231,49 @@ class GiveawayManager(
                 arr.put(JSONObject()
                     .put("id", g.id)
                     .put("channelId", g.channelId)
+                    .put("messageId", g.messageId ?: "")
+                    .put("hostId", g.hostId)
+                    .put("prize", g.prize)
+                    .put("description", g.description)
+                    .put("winnerCount", g.winnerCount)
+                    .put("endTimeSec", g.endTimeSec)
+                    .put("ended", g.ended)
+                    .put("winners", JSONArray(g.winners))
+                    .put("participants", JSONArray(g.participants.toList()))
+                )
+            }
+            prefs.edit().putString("list", arr.toString()).apply()
+        }
+    }
+
+    private fun loadFromPrefs() {
+        val raw = prefs.getString("list", null) ?: return
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val winners = mutableListOf<String>()
+                o.optJSONArray("winners")?.let { w -> for (j in 0 until w.length()) winners.add(w.getString(j)) }
+                val parts = Collections.synchronizedSet(mutableSetOf<String>())
+                o.optJSONArray("participants")?.let { p -> for (j in 0 until p.length()) parts.add(p.getString(j)) }
+                val g = Giveaway(
+                    id = o.getString("id"),
+                    channelId = o.getString("channelId"),
+                    messageId = o.optString("messageId").ifEmpty { null },
+                    hostId = o.optString("hostId"),
+                    prize = o.getString("prize"),
+                    description = o.optString("description"),
+                    winnerCount = o.getInt("winnerCount"),
+                    endTimeSec = o.getLong("endTimeSec"),
+                    ended = o.optBoolean("ended", false),
+                    winners = winners,
+                    participants = parts
+                )
+                giveaways[g.id] = g
+            }
+        } catch (_: Exception) {}
+    }
+} g.channelId)
                     .put("messageId", g.messageId ?: "")
                     .put("hostId", g.hostId)
                     .put("prize", g.prize)
