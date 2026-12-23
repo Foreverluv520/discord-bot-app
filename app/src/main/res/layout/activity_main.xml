@@ -14,13 +14,11 @@
         android:textStyle="bold"
         android:layout_marginBottom="10dp" />
 
-    <!-- 頂部三頁切換按鈕 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:layout_marginBottom="10dp">
-
         <Button
             android:id="@+id/btnTabConnect"
             android:layout_width="0dp"
@@ -29,7 +27,6 @@
             android:text="連線設定"
             android:textSize="13sp"
             android:layout_marginEnd="4dp" />
-
         <Button
             android:id="@+id/btnTabFeatures"
             android:layout_width="0dp"
@@ -38,7 +35,6 @@
             android:text="功能面板"
             android:textSize="13sp"
             android:layout_marginHorizontal="4dp" />
-
         <Button
             android:id="@+id/btnTabLogs"
             android:layout_width="0dp"
@@ -49,94 +45,32 @@
             android:layout_marginStart="4dp" />
     </LinearLayout>
 
-    <!-- 分頁 1：連線與代理設定 -->
     <ScrollView
         android:id="@+id/layoutConnect"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Bot Token"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/etToken"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="貼上你的 Bot Token"
-                android:inputType="textPassword"
-                android:singleLine="true" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="代理設定 (若可直連或開了VPN選無代理即可)"
-                android:textStyle="bold"
-                android:layout_marginTop="12dp" />
-
-            <RadioGroup
-                android:id="@+id/rgProxyType"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <RadioButton
-                    android:id="@+id/rbNone"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="無代理"
-                    android:checked="true" />
-                <RadioButton
-                    android:id="@+id/rbHttp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="HTTP" />
-                <RadioButton
-                    android:id="@+id/rbSocks"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="SOCKS5" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bot Token" android:textStyle="bold" />
+            <EditText android:id="@+id/etToken" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="貼上你的 Bot Token" android:inputType="textPassword" android:singleLine="true" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="代理設定 (若可直連或開了VPN選無代理即可)" android:textStyle="bold" android:layout_marginTop="12dp" />
+            <RadioGroup android:id="@+id/rgProxyType" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <RadioButton android:id="@+id/rbNone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="無代理" android:checked="true" />
+                <RadioButton android:id="@+id/rbHttp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="HTTP" />
+                <RadioButton android:id="@+id/rbSocks" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SOCKS5" />
             </RadioGroup>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <EditText
-                    android:id="@+id/etProxyHost"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="2"
-                    android:hint="IP (如 127.0.0.1)"
-                    android:singleLine="true" />
-                <EditText
-                    android:id="@+id/etProxyPort"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="端口"
-                    android:inputType="number"
-                    android:singleLine="true" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <EditText android:id="@+id/etProxyHost" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="2" android:hint="IP (如 127.0.0.1)" android:singleLine="true" />
+                <EditText android:id="@+id/etProxyPort" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="端口" android:inputType="number" android:singleLine="true" />
             </LinearLayout>
-
-            <Button
-                android:id="@+id/btnToggle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="啟動機器人"
-                android:layout_marginTop="16dp" />
-
+            <Button android:id="@+id/btnToggle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="啟動機器人" android:layout_marginTop="16dp" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="💡 使用前提醒：\n1. 請在 Discord 開發者後台開啟 Message Content Intent。\n2. 開單與領身分組需要「管理頻道」與「管理身分組」權限，且機器人身分組位置要拉到可發放的身分組之上。\n3. 抽獎指令亦可直接在頻道打：!抽獎 10m 獎品名稱"
+                android:text="💡 已內建斷線自動重連與防休眠鎖。\n若要長期掛機，請順手到手機設定把本 App 電池設為「無限制」並在多工畫面鎖定。"
                 android:textSize="12sp"
                 android:layout_marginTop="16dp"
                 android:padding="10dp"
@@ -144,155 +78,44 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 分頁 2：四大功能控制面板 -->
     <ScrollView
         android:id="@+id/layoutFeatures"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:visibility="gone">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="目標頻道 ID (以下所有功能都會發送到此頻道)" android:textStyle="bold" />
+            <EditText android:id="@+id/etChannelId" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="長按 Discord 頻道 -> 複製頻道 ID" android:inputType="number" android:singleLine="true" />
 
-            <!-- 共用目標頻道 ID -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="目標頻道 ID (以下所有功能都會發送到此頻道)"
-                android:textStyle="bold" />
-            <EditText
-                android:id="@+id/etChannelId"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="長按 Discord 頻道 -> 複製頻道 ID"
-                android:inputType="number"
-                android:singleLine="true" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📣 發送訊息" android:textStyle="bold" android:textSize="16sp" android:layout_marginTop="14dp" />
+            <EditText android:id="@+id/etMessageContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="輸入要讓機器人發送的訊息..." android:minLines="2" />
+            <Button android:id="@+id/btnSendMessage" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="發送訊息到頻道" />
 
-            <!-- 1. 發訊息功能 -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📣 發送訊息"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginTop="14dp" />
-            <EditText
-                android:id="@+id/etMessageContent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="輸入要讓機器人發送的訊息..."
-                android:minLines="2" />
-            <Button
-                android:id="@+id/btnSendMessage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="發送訊息到頻道" />
-
-            <!-- 2. 抽獎功能 -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🎁 抽獎功能"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginTop="18dp" />
-            <EditText
-                android:id="@+id/etGiveawayPrize"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="獎品名稱 (例如：Discord Nitro)"
-                android:singleLine="true" />
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <EditText
-                    android:id="@+id/etGiveawayMinutes"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="分鐘數 (如 5)"
-                    android:inputType="number"
-                    android:text="1" />
-                <EditText
-                    android:id="@+id/etGiveawayWinners"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="得獎人數 (如 1)"
-                    android:inputType="number"
-                    android:text="1" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎁 抽獎功能 (支援重抽 / 查名單 / 斷線保留)" android:textStyle="bold" android:textSize="16sp" android:layout_marginTop="18dp" />
+            <EditText android:id="@+id/etGiveawayPrize" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="獎品名稱 (例如：rg)" android:singleLine="true" />
+            <EditText android:id="@+id/etGiveawayDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="抽獎說明 (選填，如：抽到的要有耐心等待喔！)" android:singleLine="true" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <EditText android:id="@+id/etGiveawayMinutes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="分鐘數 (如 5)" android:inputType="number" android:text="1" />
+                <EditText android:id="@+id/etGiveawayWinners" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="獲獎人數 (如 5)" android:inputType="number" android:text="1" />
             </LinearLayout>
-            <Button
-                android:id="@+id/btnStartGiveaway"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="發起抽獎活動" />
+            <Button android:id="@+id/btnStartGiveaway" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="發起抽獎活動" />
 
-            <!-- 3. 開單功能 -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🎫 開單功能 (客服系統)"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginTop="18dp" />
-            <EditText
-                android:id="@+id/etTicketTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="面板標題 (如：客服支援中心)"
-                android:text="📩 客服支援與聯繫中心"
-                android:singleLine="true" />
-            <EditText
-                android:id="@+id/etSupportRoleId"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="客服身分組 ID (選填，開單時自動拉進頻道)"
-                android:inputType="number"
-                android:singleLine="true" />
-            <Button
-                android:id="@+id/btnSendTicketPanel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="發送開單面板" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎫 開單功能 (客服系統)" android:textStyle="bold" android:textSize="16sp" android:layout_marginTop="18dp" />
+            <EditText android:id="@+id/etTicketTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="面板標題" android:text="📩 客服支援與聯繫中心" android:singleLine="true" />
+            <EditText android:id="@+id/etSupportRoleId" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="客服身分組 ID (選填)" android:inputType="number" android:singleLine="true" />
+            <Button android:id="@+id/btnSendTicketPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="發送開單面板" />
 
-            <!-- 4. 領身分功能 -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🏷️ 領身分組功能"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginTop="18dp" />
-            <EditText
-                android:id="@+id/etRoleTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="面板標題 (如：點擊下方按鈕領取身分組)"
-                android:text="🏷️ 自助領取身分組"
-                android:singleLine="true" />
-            <EditText
-                android:id="@+id/etRoleEntries"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="格式：身分組ID:按鈕名稱（每行一組，最多5行）\n範例：\n123456789012345678:🎮 遊戲玩家"
-                android:minLines="3"
-                android:gravity="top" />
-            <Button
-                android:id="@+id/btnSendRolePanel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="發送領身分面板"
-                android:layout_marginBottom="20dp" />
-
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🏷️ 領身分組功能 (免ID，直接打身分組名稱)" android:textStyle="bold" android:textSize="16sp" android:layout_marginTop="18dp" />
+            <EditText android:id="@+id/etRoleTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="面板標題" android:text="🏷️ 自助領取身分組" android:singleLine="true" />
+            <EditText android:id="@+id/etRoleEntries" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="格式：「身分組名稱」或「名稱:按鈕文字」每行一組(最多5行)\n範例：\nVIP\n抽獎通知:🎉 領取抽獎通知" android:minLines="3" android:gravity="top" />
+            <Button android:id="@+id/btnSendRolePanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="發送領身分面板" android:layout_marginBottom="20dp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- 分頁 3：即時日誌 -->
     <LinearLayout
         android:id="@+id/layoutLogs"
         android:layout_width="match_parent"
@@ -300,30 +123,9 @@
         android:layout_weight="1"
         android:orientation="vertical"
         android:visibility="gone">
-
-        <Button
-            android:id="@+id/btnClearLogs"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="清空日誌"
-            android:layout_gravity="end"
-            android:layout_marginBottom="6dp" />
-
-        <ScrollView
-            android:id="@+id/scrollViewLogs"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="#1E1E1E"
-            android:padding="10dp">
-            <TextView
-                android:id="@+id/tvLogs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="尚未啟動..."
-                android:textColor="#00FF99"
-                android:textSize="13sp"
-                android:fontFamily="monospace" />
+        <Button android:id="@+id/btnClearLogs" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="清空日誌" android:layout_gravity="end" android:layout_marginBottom="6dp" />
+        <ScrollView android:id="@+id/scrollViewLogs" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#1E1E1E" android:padding="10dp">
+            <TextView android:id="@+id/tvLogs" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="尚未啟動..." android:textColor="#00FF99" android:textSize="13sp" android:fontFamily="monospace" />
         </ScrollView>
     </LinearLayout>
 </LinearLayout>
