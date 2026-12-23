@@ -1,14 +1,10 @@
 package com.example.discordbot
 
 import android.content.Context
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Collections
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 data class Giveaway(
@@ -35,15 +31,13 @@ class GiveawayManager(
     private val giveaways = ConcurrentHashMap<String, Giveaway>()
     private val timerJobs = ConcurrentHashMap<String, Job>()
 
-    init {
-        loadFromPrefs()
-    }
+    init { loadFromPrefs() }
 
     fun resumePendingTimers() {
         val nowMs = System.currentTimeMillis()
         giveaways.values.filter { !it.ended }.forEach { g ->
-            val remainMs = g.endTimeSec * 1000L - nowMs
-            scheduleTimer(g, if (remainMs > 0) remainMs else 1000L)
+            val remain = g.endTimeSec * 1000L - nowMs
+            scheduleTimer(g, if (remain > 0) remain else 1000L)
         }
     }
 
@@ -53,10 +47,9 @@ class GiveawayManager(
             val endSec = (System.currentTimeMillis() + durationMs) / 1000L
             val g = Giveaway(gid, channelId, null, hostId, prize, description, winnerCount, endSec)
             giveaways[gid] = g
-
-            val respStr = api.postJson("https://discord.com/api/v10/channels/$channelId/messages", buildPayload(g))
-            if (!respStr.isNullOrEmpty()) {
-                g.messageId = JSONObject(respStr).optString("id")
+            val resp = api.postJson("https://discord.com/api/v10/channels/$channelId/messages", buildPayload(g))
+            if (!resp.isNullOrEmpty()) {
+                g.messageId = JSONObject(resp).optString("id")
                 saveToPrefs()
                 log("🎁 已發起抽獎「$prize」，將在 ${durationMs / 1000} 秒後開獎")
             }
@@ -66,10 +59,7 @@ class GiveawayManager(
 
     private fun scheduleTimer(g: Giveaway, delayMs: Long) {
         timerJobs[g.id]?.cancel()
-        timerJobs[g.id] = scope.launch {
-            delay(delayMs)
-            finishGiveaway(g.id)
-        }
+        timerJobs[g.id] = scope.launch { delay(delayMs); finishGiveaway(g.id) }
     }
 
     private fun finishGiveaway(gid: String) {
@@ -82,12 +72,10 @@ class GiveawayManager(
         }
         saveToPrefs()
         updateGiveawayMessage(g)
-
         val resultText = if (g.winners.isEmpty()) {
             "🎁 **【${g.prize}】** 抽獎結束！可惜本次沒有人參加 😢"
         } else {
-            val mentions = g.winners.joinToString(" ") { "<@$it>" }
-            "🎊 恭喜 $mentions 抽中了 **【${g.prize}】**！（共 ${g.participants.size} 人參加）"
+            "🎊 恭喜 ${g.winners.joinToString(" ") { "<@$it>" }} 抽中了 **【${g.prize}】**！（共 ${g.participants.size} 人參加）"
         }
         api.postJson("https://discord.com/api/v10/channels/${g.channelId}/messages", JSONObject().put("content", resultText))
         log("🏆 抽獎「${g.prize}」已開獎！參加人數：${g.participants.size}")
@@ -103,17 +91,14 @@ class GiveawayManager(
         }
         val g = giveaways[gid]
         if (g == null) {
-            api.replyInteraction(id, token, "❌ 找不到這場抽獎資料（可能已被清理）。", true)
+            api.replyInteraction(id, token, "❌ 找不到這場抽獎資料。", true)
             return true
         }
-
         when {
             customId.startsWith("giveaway_join:") -> {
-                if (g.ended) {
-                    api.replyInteraction(id, token, "❌ 這場抽獎已經結束囉！", true)
-                } else if (!g.participants.add(userId)) {
-                    api.replyInteraction(id, token, "✅ 你已經參加過「${g.prize}」了！（目前共 ${g.participants.size} 人）", true)
-                } else {
+                if (g.ended) api.replyInteraction(id, token, "❌ 這場抽獎已經結束囉！", true)
+                else if (!g.participants.add(userId)) api.replyInteraction(id, token, "✅ 你已經參加過了！（目前共 ${g.participants.size} 人）", true)
+                else {
                     saveToPrefs()
                     log("🎁 $username 參加了抽獎「${g.prize}」")
                     api.replyInteraction(id, token, "🎉 成功參加「${g.prize}」！（目前共 ${g.participants.size} 人）", true)
@@ -122,9 +107,7 @@ class GiveawayManager(
             }
             customId.startsWith("giveaway_list:") -> {
                 val list = g.participants.toList()
-                val msg = if (list.isEmpty()) {
-                    "目前還沒有人參加這場抽獎。"
-                } else {
+                val msg = if (list.isEmpty()) "目前還沒有人參加這場抽獎。" else {
                     val shown = list.take(50).mapIndexed { idx, uid -> "${idx + 1}. <@$uid>" }.joinToString("\n")
                     val extra = if (list.size > 50) "\n...還有 ${list.size - 50} 人" else ""
                     "📋 **目前參與者（共 ${list.size} 人）**：\n$shown$extra"
@@ -133,34 +116,28 @@ class GiveawayManager(
             }
             customId.startsWith("giveaway_reroll:") -> {
                 if (!isAdminOrHost(member, userId, g.hostId)) {
-                    api.replyInteraction(id, token, "❌ 只有抽獎發起者或管理員可以重抽！", true)
-                    return true
+                    api.replyInteraction(id, token, "❌ 只有發起者或管理員可以重抽！", true); return true
                 }
                 if (!g.ended) {
-                    api.replyInteraction(id, token, "❌ 抽獎還沒結束，結束後才能重抽喔！", true)
-                    return true
+                    api.replyInteraction(id, token, "❌ 抽獎還沒結束，結束後才能重抽喔！", true); return true
                 }
                 val joined = g.participants.toList()
                 if (joined.isEmpty()) {
-                    api.replyInteraction(id, token, "❌ 沒有人參加，無法重抽！", true)
-                    return true
+                    api.replyInteraction(id, token, "❌ 沒有人參加，無法重抽！", true); return true
                 }
                 g.winners = joined.shuffled().take(g.winnerCount)
                 saveToPrefs()
                 updateGiveawayMessage(g)
-                val mentions = g.winners.joinToString(" ") { "<@$it>" }
                 api.replyInteraction(id, token, "✅ 已重新抽出獲獎者！", true)
-                api.postJson("https://discord.com/api/v10/channels/${g.channelId}/messages", JSONObject().put("content", "🎲 **【${g.prize}】重抽結果**：恭喜 $mentions 獲得獎品！"))
+                api.postJson("https://discord.com/api/v10/channels/${g.channelId}/messages", JSONObject().put("content", "🎲 **【${g.prize}】重抽結果**：恭喜 ${g.winners.joinToString(" ") { "<@$it>" }} 獲得獎品！"))
                 log("🎲 $username 重抽了「${g.prize}」")
             }
             customId.startsWith("giveaway_end:") -> {
                 if (!isAdminOrHost(member, userId, g.hostId)) {
-                    api.replyInteraction(id, token, "❌ 只有抽獎發起者或管理員可以結束抽獎！", true)
-                    return true
+                    api.replyInteraction(id, token, "❌ 只有發起者或管理員可以結束抽獎！", true); return true
                 }
-                if (g.ended) {
-                    api.replyInteraction(id, token, "這場抽獎已經結束囉！", true)
-                } else {
+                if (g.ended) api.replyInteraction(id, token, "這場抽獎已經結束囉！", true)
+                else {
                     timerJobs.remove(gid)?.cancel()
                     g.endTimeSec = System.currentTimeMillis() / 1000L
                     api.replyInteraction(id, token, "✅ 正在立即開獎並結束抽獎...", true)
@@ -191,21 +168,10 @@ class GiveawayManager(
         }
         val desc = buildString {
             if (g.description.isNotEmpty()) append("**說明**\n${g.description}\n\n")
-            append("**相關資訊**\n")
-            append("▸ **發起者**：$hostText\n")
-            append("▸ **獎項**：${g.prize}\n")
-            append("▸ **獲獎者數量**：${g.winnerCount}\n")
-            append("▸ **開獎時間**：<t:${g.endTimeSec}:F> (<t:${g.endTimeSec}:R>)\n")
-            append("▸ **獲獎者**：$winnersText")
+            append("**相關資訊**\n▸ **發起者**：$hostText\n▸ **獎項**：${g.prize}\n▸ **獲獎者數量**：${g.winnerCount}\n▸ **開獎時間**：<t:${g.endTimeSec}:F> (<t:${g.endTimeSec}:R>)\n▸ **獲獎者**：$winnersText")
         }
-        val embed = JSONObject()
-            .put("title", if (g.ended) "抽獎（已結束）" else "抽獎")
-            .put("description", desc)
-            .put("color", 0x57F287)
-
-        if (api.botAvatarUrl.isNotEmpty()) {
-            embed.put("thumbnail", JSONObject().put("url", api.botAvatarUrl))
-        }
+        val embed = JSONObject().put("title", if (g.ended) "抽獎（已結束）" else "抽獎").put("description", desc).put("color", 0x57F287)
+        if (api.botAvatarUrl.isNotEmpty()) embed.put("thumbnail", JSONObject().put("url", api.botAvatarUrl))
         val footer = JSONObject().put("text", api.botDisplayName.ifEmpty { "Discord Bot" })
         if (api.botAvatarUrl.isNotEmpty()) footer.put("icon_url", api.botAvatarUrl)
         embed.put("footer", footer)
@@ -217,30 +183,19 @@ class GiveawayManager(
             .put(JSONObject().put("type", 2).put("style", 2).put("label", "••• 重抽").put("custom_id", "giveaway_reroll:${g.id}").put("disabled", !g.ended))
             .put(JSONObject().put("type", 2).put("style", 4).put("label", "❌ 結束抽獎").put("custom_id", "giveaway_end:${g.id}").put("disabled", g.ended))
 
-        val components = JSONArray()
-            .put(JSONObject().put("type", 1).put("components", row1))
-            .put(JSONObject().put("type", 1).put("components", row2))
-
-        return JSONObject().put("embeds", JSONArray().put(embed)).put("components", components)
+        return JSONObject().put("embeds", JSONArray().put(embed)).put("components", JSONArray().put(JSONObject().put("type", 1).put("components", row1)).put(JSONObject().put("type", 1).put("components", row2)))
     }
 
     private fun saveToPrefs() {
         synchronized(prefs) {
             val arr = JSONArray()
             giveaways.values.sortedByDescending { it.endTimeSec }.take(30).forEach { g ->
-                arr.put(JSONObject()
-                    .put("id", g.id)
-                    .put("channelId", g.channelId)
-                    .put("messageId", g.messageId ?: "")
-                    .put("hostId", g.hostId)
-                    .put("prize", g.prize)
-                    .put("description", g.description)
-                    .put("winnerCount", g.winnerCount)
-                    .put("endTimeSec", g.endTimeSec)
-                    .put("ended", g.ended)
-                    .put("winners", JSONArray(g.winners))
-                    .put("participants", JSONArray(g.participants.toList()))
-                )
+                val obj = JSONObject()
+                obj.put("id", g.id).put("channelId", g.channelId).put("messageId", g.messageId ?: "").put("hostId", g.hostId)
+                obj.put("prize", g.prize).put("description", g.description).put("winnerCount", g.winnerCount)
+                obj.put("endTimeSec", g.endTimeSec).put("ended", g.ended)
+                obj.put("winners", JSONArray(g.winners)).put("participants", JSONArray(g.participants.toList()))
+                arr.put(obj)
             }
             prefs.edit().putString("list", arr.toString()).apply()
         }
@@ -256,62 +211,7 @@ class GiveawayManager(
                 o.optJSONArray("winners")?.let { w -> for (j in 0 until w.length()) winners.add(w.getString(j)) }
                 val parts = Collections.synchronizedSet(mutableSetOf<String>())
                 o.optJSONArray("participants")?.let { p -> for (j in 0 until p.length()) parts.add(p.getString(j)) }
-                val g = Giveaway(
-                    id = o.getString("id"),
-                    channelId = o.getString("channelId"),
-                    messageId = o.optString("messageId").ifEmpty { null },
-                    hostId = o.optString("hostId"),
-                    prize = o.getString("prize"),
-                    description = o.optString("description"),
-                    winnerCount = o.getInt("winnerCount"),
-                    endTimeSec = o.getLong("endTimeSec"),
-                    ended = o.optBoolean("ended", false),
-                    winners = winners,
-                    participants = parts
-                )
-                giveaways[g.id] = g
-            }
-        } catch (_: Exception) {}
-    }
-} g.channelId)
-                    .put("messageId", g.messageId ?: "")
-                    .put("hostId", g.hostId)
-                    .put("prize", g.prize)
-                    .put("description", g.description)
-                    .put("winnerCount", g.winnerCount)
-                    .put("endTimeSec", g.endTimeSec)
-                    .put("ended", g.ended)
-                    .put("winners", JSONArray(g.winners))
-                    .put("participants", JSONArray(g.participants.toList()))
-                )
-            }
-            prefs.edit().putString("list", arr.toString()).apply()
-        }
-    }
-
-    private fun loadFromPrefs() {
-        val raw = prefs.getString("list", null) ?: return
-        try {
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val winners = mutableListOf<String>()
-                o.optJSONArray("winners")?.let { w -> for (j in 0 until w.length()) winners.add(w.getString(j)) }
-                val parts = Collections.synchronizedSet(mutableSetOf<String>())
-                o.optJSONArray("participants")?.let { p -> for (j in 0 until p.length()) parts.add(p.getString(j)) }
-                val g = Giveaway(
-                    id = o.getString("id"),
-                    channelId = o.getString("channelId"),
-                    messageId = o.optString("messageId").ifEmpty { null },
-                    hostId = o.optString("hostId"),
-                    prize = o.getString("prize"),
-                    description = o.optString("description"),
-                    winnerCount = o.getInt("winnerCount"),
-                    endTimeSec = o.getLong("endTimeSec"),
-                    ended = o.optBoolean("ended", false),
-                    winners = winners,
-                    participants = parts
-                )
+                val g = Giveaway(o.getString("id"), o.getString("channelId"), o.optString("messageId").ifEmpty { null }, o.optString("hostId"), o.getString("prize"), o.optString("description"), o.getInt("winnerCount"), o.getLong("endTimeSec"), o.optBoolean("ended", false), winners, parts)
                 giveaways[g.id] = g
             }
         } catch (_: Exception) {}
