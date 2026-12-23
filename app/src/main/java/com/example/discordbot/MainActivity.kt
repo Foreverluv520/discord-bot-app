@@ -3,19 +3,57 @@ package com.example.discordbot
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
 import android.view.View
 import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 class MainActivity : AppCompatActivity() {
+
+    private val pickAvatarLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val svc = BotService.instance
+        if (!BotService.isRunning.value || svc == null) {
+            toast("請先啟動機器人再更換頭像！")
+            return@registerForActivityResult
+        }
+        toast("正在處理並上傳頭像...")
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                if (bmp == null) {
+                    withContext(Dispatchers.Main) { toast("無法讀取這張圖片") }
+                    return@launch
+                }
+                val maxDim = 256
+                val scale = minOf(maxDim.toFloat() / bmp.width, maxDim.toFloat() / bmp.height, 1f)
+                val w = (bmp.width * scale).toInt().coerceAtLeast(1)
+                val h = (bmp.height * scale).toInt().coerceAtLeast(1)
+                val scaled = Bitmap.createScaledBitmap(bmp, w, h, true)
+                val baos = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.PNG, 100, baos)
+                val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+                svc.updateBotAvatar("data:image/png;base64,$b64")
+                withContext(Dispatchers.Main) { toast("已送出頭像更新，請看日誌確認！") }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { toast("處理圖片失敗：${e.message}") }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +98,14 @@ class MainActivity : AppCompatActivity() {
         val etProxyPort = findViewById<EditText>(R.id.etProxyPort)
         val btnToggle = findViewById<Button>(R.id.btnToggle)
 
+        val rgStatus = findViewById<RadioGroup>(R.id.rgStatus)
+        val rgActivityType = findViewById<RadioGroup>(R.id.rgActivityType)
+        val etActivityText = findViewById<EditText>(R.id.etActivityText)
+        val btnApplyPresence = findViewById<Button>(R.id.btnApplyPresence)
+        val etNewBotName = findViewById<EditText>(R.id.etNewBotName)
+        val btnChangeBotName = findViewById<Button>(R.id.btnChangeBotName)
+        val btnChangeBotAvatar = findViewById<Button>(R.id.btnChangeBotAvatar)
+
         val etChannelId = findViewById<EditText>(R.id.etChannelId)
         val etMessageContent = findViewById<EditText>(R.id.etMessageContent)
         val btnSendMessage = findViewById<Button>(R.id.btnSendMessage)
@@ -86,19 +132,33 @@ class MainActivity : AppCompatActivity() {
         etToken.setText(prefs.getString("token", ""))
         etProxyHost.setText(prefs.getString("proxy_host", "127.0.0.1"))
         etProxyPort.setText(prefs.getString("proxy_port", "7890"))
+        etActivityText.setText(prefs.getString("activity_text", ""))
         etChannelId.setText(prefs.getString("channel_id", ""))
         etSupportRoleId.setText(prefs.getString("support_role_id", ""))
         etRoleEntries.setText(prefs.getString("role_entries", ""))
+
         when (prefs.getString("proxy_type", "NONE")) {
             "HTTP" -> rgProxyType.check(R.id.rbHttp)
             "SOCKS" -> rgProxyType.check(R.id.rbSocks)
             else -> rgProxyType.check(R.id.rbNone)
         }
+        when (prefs.getString("presence_status", "online")) {
+            "idle" -> rgStatus.check(R.id.rbIdle)
+            "dnd" -> rgStatus.check(R.id.rbDnd)
+            "invisible" -> rgStatus.check(R.id.rbInvisible)
+            else -> rgStatus.check(R.id.rbOnline)
+        }
+        when (prefs.getInt("activity_type", -1)) {
+            0 -> rgActivityType.check(R.id.rbActPlay)
+            2 -> rgActivityType.check(R.id.rbActListen)
+            3 -> rgActivityType.check(R.id.rbActWatch)
+            else -> rgActivityType.check(R.id.rbActNone)
+        }
 
         lifecycleScope.launch {
             BotService.isRunning.collect { running ->
                 btnToggle.text = if (running) "停止機器人" else "啟動機器人"
-                if (!running) tvStatusHeader.text = "● 未連線 | Discord Bot 控制台"
+                if (!running) tvStatusHeader.text = "● 未連線 | 千羽"
             }
         }
         lifecycleScope.launch {
@@ -149,6 +209,55 @@ class MainActivity : AppCompatActivity() {
                 putExtra("PROXY_PORT", proxyPort)
             }
             ContextCompat.startForegroundService(this, intent)
+        }
+
+        btnApplyPresence.setOnClickListener {
+            val status = when (rgStatus.checkedRadioButtonId) {
+                R.id.rbIdle -> "idle"
+                R.id.rbDnd -> "dnd"
+                R.id.rbInvisible -> "invisible"
+                else -> "online"
+            }
+            val actType = when (rgActivityType.checkedRadioButtonId) {
+                R.id.rbActPlay -> 0
+                R.id.rbActListen -> 2
+                R.id.rbActWatch -> 3
+                else -> -1
+            }
+            val actText = etActivityText.text.toString().trim()
+
+            prefs.edit()
+                .putString("presence_status", status)
+                .putInt("activity_type", actType)
+                .putString("activity_text", actText)
+                .apply()
+
+            val svc = BotService.instance
+            if (BotService.isRunning.value && svc != null) {
+                svc.updatePresence(status, actType, actText)
+                toast("已更新上線狀態！")
+            } else {
+                toast("已儲存，下次啟動時自動套用！")
+            }
+        }
+
+        btnChangeBotName.setOnClickListener {
+            val svc = BotService.instance
+            if (!BotService.isRunning.value || svc == null) {
+                toast("請先啟動機器人再改名！")
+                return@setOnClickListener
+            }
+            val newName = etNewBotName.text.toString().trim()
+            if (newName.length < 2) {
+                toast("名稱至少需要 2 個字")
+                return@setOnClickListener
+            }
+            svc.updateBotName(newName)
+            toast("已送出改名請求，請看日誌！")
+        }
+
+        btnChangeBotAvatar.setOnClickListener {
+            pickAvatarLauncher.launch("image/*")
         }
 
         fun getReadyServiceAndChannel(): Pair<BotService, String>? {
