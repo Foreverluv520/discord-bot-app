@@ -22,6 +22,26 @@ class DiscordApi(
     var botAvatarUrl: String = ""
     var giveawayManager: GiveawayManager? = null
 
+    fun updateProfile(newUsername: String?, avatarDataUri: String?, onSuccess: (String, String) -> Unit) {
+        scope.launch {
+            val payload = JSONObject()
+            if (!newUsername.isNullOrEmpty()) payload.put("username", newUsername)
+            if (!avatarDataUri.isNullOrEmpty()) payload.put("avatar", avatarDataUri)
+            val resp = patchJson("https://discord.com/api/v10/users/@me", payload)
+            if (!resp.isNullOrEmpty()) {
+                val u = JSONObject(resp)
+                val name = u.optString("username", "")
+                val uid = u.optString("id", botUserId)
+                val av = u.optString("avatar", "")
+                val avUrl = if (av.isNotEmpty()) "https://cdn.discordapp.com/avatars/$uid/$av.png" else ""
+                if (name.isNotEmpty()) botDisplayName = name
+                if (avUrl.isNotEmpty()) botAvatarUrl = avUrl
+                onSuccess(name, avUrl)
+                log("✨ 已成功更新機器人資料！名稱：$name")
+            }
+        }
+    }
+
     fun handleInteraction(data: JSONObject) {
         if (data.optInt("type") != 3) return
         val id = data.optString("id")
