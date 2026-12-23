@@ -9,19 +9,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Collections
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-
-data class Giveaway(
-    val id: String,
-    val channelId: String,
-    var messageId: String?,
-    val prize: String,
-    val winnerCount: Int,
-    val endTimeSec: Long,
-    val participants: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
-)
 
 class DiscordApi(
     private val client: OkHttpClient,
@@ -31,7 +18,9 @@ class DiscordApi(
 ) {
     var botUserId: String = ""
     var botAppId: String = ""
-    private val activeGiveaways = ConcurrentHashMap<String, Giveaway>()
+    var botDisplayName: String = ""
+    var botAvatarUrl: String = ""
+    var giveawayManager: GiveawayManager? = null
 
     fun handleInteraction(data: JSONObject) {
         if (data.optInt("type") != 3) return
@@ -46,19 +35,10 @@ class DiscordApi(
         val username = userObj.optString("username", "user")
 
         scope.launch {
+            if (giveawayManager?.handleInteraction(customId, id, token, userId, username, member) == true) {
+                return@launch
+            }
             when {
-                customId.startsWith("giveaway_join:") -> {
-                    val gid = customId.removePrefix("giveaway_join:")
-                    val g = activeGiveaways[gid]
-                    if (g == null) {
-                        replyInteraction(id, token, "❌ 這場抽獎已經結束囉！", true)
-                    } else if (!g.participants.add(userId)) {
-                        replyInteraction(id, token, "✅ 你已經參加過「${g.prize}」了！（目前 ${g.participants.size} 人）", true)
-                    } else {
-                        log("🎁 $username 參加了抽獎「${g.prize}」")
-                        replyInteraction(id, token, "🎉 成功參加「${g.prize}」！（目前共 ${g.participants.size} 人）", true)
-                    }
-                }
                 customId.startsWith("ticket_open:") -> {
                     val supportRoleId = customId.removePrefix("ticket_open:")
                     deferInteraction(id, token, true)
@@ -84,51 +64,6 @@ class DiscordApi(
         scope.launch {
             postJson("https://discord.com/api/v10/channels/$channelId/messages", JSONObject().put("content", message))
             log("📤 已發送訊息到頻道 $channelId")
-        }
-    }
-
-    fun createGiveaway(channelId: String, prize: String, durationMs: Long, winnerCount: Int) {
-        scope.launch {
-            val gid = UUID.randomUUID().toString().take(8)
-            val endSec = (System.currentTimeMillis() + durationMs) / 1000L
-            val g = Giveaway(gid, channelId, null, prize, winnerCount, endSec)
-            activeGiveaways[gid] = g
-
-            val embed = JSONObject()
-                .put("title", "🎁 抽獎活動：$prize")
-                .put("description", "點擊下方按鈕即可參加！\n🏆 得獎人數：$winnerCount 名\n⏰ 開獎時間：<t:$endSec:R>")
-                .put("color", 0x5865F2)
-            val btn = JSONObject().put("type", 2).put("style", 3).put("label", "🎉 參加抽獎").put("custom_id", "giveaway_join:$gid")
-            val payload = JSONObject()
-                .put("embeds", JSONArray().put(embed))
-                .put("components", JSONArray().put(JSONObject().put("type", 1).put("components", JSONArray().put(btn))))
-
-            val respStr = postJson("https://discord.com/api/v10/channels/$channelId/messages", payload)
-            if (!respStr.isNullOrEmpty()) {
-                g.messageId = JSONObject(respStr).optString("id")
-                log("🎁 已發起抽獎「$prize」，將在 ${durationMs / 1000} 秒後開獎")
-            }
-
-            delay(durationMs)
-            activeGiveaways.remove(gid)
-            val joined = g.participants.toList()
-            val resultText = if (joined.isEmpty()) {
-                "🎁 **【$prize】** 抽獎結束！可惜本次沒有人參加 😢"
-            } else {
-                val winners = joined.shuffled().take(winnerCount).joinToString(" ") { "<@$it>" }
-                "🎊 恭喜 $winners 抽中了 **【$prize】**！（共 ${joined.size} 人參加）"
-            }
-            postJson("https://discord.com/api/v10/channels/$channelId/messages", JSONObject().put("content", resultText))
-            log("🏆 抽獎「$prize」已開獎！參加人數：${joined.size}")
-
-            g.messageId?.let { mid ->
-                val disabledBtn = JSONObject().put("type", 2).put("style", 2).put("label", "抽獎已結束").put("custom_id", "giveaway_ended").put("disabled", true)
-                val endedEmbed = JSONObject().put("title", "🏆 抽獎已結束：$prize").put("description", "共有 ${joined.size} 人參加抽獎。").put("color", 0x99AAB5)
-                val patch = JSONObject()
-                    .put("embeds", JSONArray().put(endedEmbed))
-                    .put("components", JSONArray().put(JSONObject().put("type", 1).put("components", JSONArray().put(disabledBtn))))
-                patchJson("https://discord.com/api/v10/channels/$channelId/messages/$mid", patch)
-            }
         }
     }
 
@@ -183,14 +118,41 @@ class DiscordApi(
 
     fun sendRolePanel(channelId: String, title: String, roles: List<Pair<String, String>>) {
         scope.launch {
+            val chResp = getJson("https://discord.com/api/v10/channels/$channelId")
+            val guildId = chResp?.let { JSONObject(it).optString("guild_id") } ?: ""
+            val guildRoles = if (guildId.isNotEmpty()) {
+                getJson("https://discord.com/api/v10/guilds/$guildId/roles")?.let { JSONArray(it) }
+            } else null
+
+            val buttons = JSONArray()
+            roles.take(5).forEach { (input, label) ->
+                val clean = input.trim().removePrefix("@")
+                var resolvedId = if (clean.all { it.isDigit() } && clean.length >= 15) clean else ""
+                if (resolvedId.isEmpty() && guildRoles != null) {
+                    for (i in 0 until guildRoles.length()) {
+                        val r = guildRoles.getJSONObject(i)
+                        if (r.optString("name").equals(clean, ignoreCase = true)) {
+                            resolvedId = r.getString("id")
+                            break
+                        }
+                    }
+                }
+                if (resolvedId.isNotEmpty()) {
+                    buttons.put(JSONObject().put("type", 2).put("style", 1).put("label", label).put("custom_id", "role_toggle:$resolvedId"))
+                } else {
+                    log("⚠️ 找不到身分組「$clean」，已略過")
+                }
+            }
+
+            if (buttons.length() == 0) {
+                log("❌ 找不到任何符合的身分組，無法發送面板")
+                return@launch
+            }
+
             val embed = JSONObject()
                 .put("title", title)
                 .put("description", "點擊下方按鈕即可領取身分組；若已擁有，再次點擊可移除。")
                 .put("color", 0x57F287)
-            val buttons = JSONArray()
-            roles.take(5).forEach { (roleId, label) ->
-                buttons.put(JSONObject().put("type", 2).put("style", 1).put("label", label).put("custom_id", "role_toggle:$roleId"))
-            }
             val payload = JSONObject()
                 .put("embeds", JSONArray().put(embed))
                 .put("components", JSONArray().put(JSONObject().put("type", 1).put("components", buttons)))
@@ -233,30 +195,35 @@ class DiscordApi(
         }
     }
 
-    private fun replyInteraction(id: String, token: String, content: String, ephemeral: Boolean) {
+    fun replyInteraction(id: String, token: String, content: String, ephemeral: Boolean) {
         val data = JSONObject().put("content", content)
         if (ephemeral) data.put("flags", 64)
         postJson("https://discord.com/api/v10/interactions/$id/$token/callback", JSONObject().put("type", 4).put("data", data), false)
     }
 
-    private fun deferInteraction(id: String, token: String, ephemeral: Boolean) {
+    fun deferInteraction(id: String, token: String, ephemeral: Boolean) {
         val data = JSONObject()
         if (ephemeral) data.put("flags", 64)
         postJson("https://discord.com/api/v10/interactions/$id/$token/callback", JSONObject().put("type", 5).put("data", data), false)
     }
 
-    private fun editOriginalReply(token: String, content: String) {
+    fun editOriginalReply(token: String, content: String) {
         patchJson("https://discord.com/api/v10/webhooks/$botAppId/$token/messages/@original", JSONObject().put("content", content), false)
     }
 
-    private fun postJson(url: String, json: JSONObject, withAuth: Boolean = true): String? {
+    fun getJson(url: String): String? {
+        val req = Request.Builder().url(url).addHeader("Authorization", "Bot $botToken").get().build()
+        return executeCall(req)
+    }
+
+    fun postJson(url: String, json: JSONObject, withAuth: Boolean = true): String? {
         val body = json.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
         val b = Request.Builder().url(url).post(body)
         if (withAuth) b.addHeader("Authorization", "Bot $botToken")
         return executeCall(b.build())
     }
 
-    private fun patchJson(url: String, json: JSONObject, withAuth: Boolean = true): String? {
+    fun patchJson(url: String, json: JSONObject, withAuth: Boolean = true): String? {
         val body = json.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
         val b = Request.Builder().url(url).patch(body)
         if (withAuth) b.addHeader("Authorization", "Bot $botToken")
