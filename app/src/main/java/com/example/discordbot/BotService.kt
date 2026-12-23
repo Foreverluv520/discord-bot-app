@@ -111,7 +111,9 @@ class BotService : Service() {
 
     private fun initClientAndManagers() {
         if (client != null) return
-        val builder = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS)
+        val builder = OkHttpClient.Builder()
+            .protocols(listOf(Protocol.HTTP_1_1))
+            .readTimeout(0, TimeUnit.MILLISECONDS)
         if (proxyType != "NONE" && proxyHost.isNotEmpty() && proxyPort > 0) {
             val type = if (proxyType == "SOCKS") Proxy.Type.SOCKS else Proxy.Type.HTTP
             builder.proxy(Proxy(type, InetSocketAddress(proxyHost, proxyPort)))
