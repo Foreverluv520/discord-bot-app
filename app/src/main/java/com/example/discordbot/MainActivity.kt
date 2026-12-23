@@ -23,9 +23,7 @@ class MainActivity : AppCompatActivity() {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
             ) {
-                ActivityCompat.requestPermissions(
-                    this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100
-                )
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
             }
         }
 
@@ -46,19 +44,18 @@ class MainActivity : AppCompatActivity() {
         btnTabFeatures.setOnClickListener { switchTab(1) }
         btnTabLogs.setOnClickListener { switchTab(2) }
 
-        // 連線分頁元件
         val etToken = findViewById<EditText>(R.id.etToken)
         val rgProxyType = findViewById<RadioGroup>(R.id.rgProxyType)
         val etProxyHost = findViewById<EditText>(R.id.etProxyHost)
         val etProxyPort = findViewById<EditText>(R.id.etProxyPort)
         val btnToggle = findViewById<Button>(R.id.btnToggle)
 
-        // 功能面板元件
         val etChannelId = findViewById<EditText>(R.id.etChannelId)
         val etMessageContent = findViewById<EditText>(R.id.etMessageContent)
         val btnSendMessage = findViewById<Button>(R.id.btnSendMessage)
 
         val etGiveawayPrize = findViewById<EditText>(R.id.etGiveawayPrize)
+        val etGiveawayDesc = findViewById<EditText>(R.id.etGiveawayDesc)
         val etGiveawayMinutes = findViewById<EditText>(R.id.etGiveawayMinutes)
         val etGiveawayWinners = findViewById<EditText>(R.id.etGiveawayWinners)
         val btnStartGiveaway = findViewById<Button>(R.id.btnStartGiveaway)
@@ -71,12 +68,10 @@ class MainActivity : AppCompatActivity() {
         val etRoleEntries = findViewById<EditText>(R.id.etRoleEntries)
         val btnSendRolePanel = findViewById<Button>(R.id.btnSendRolePanel)
 
-        // 日誌分頁元件
         val btnClearLogs = findViewById<Button>(R.id.btnClearLogs)
         val tvLogs = findViewById<TextView>(R.id.tvLogs)
         val scrollLogs = findViewById<ScrollView>(R.id.scrollViewLogs)
 
-        // 載入記憶設定
         val prefs = getSharedPreferences("bot_prefs", MODE_PRIVATE)
         etToken.setText(prefs.getString("token", ""))
         etProxyHost.setText(prefs.getString("proxy_host", "127.0.0.1"))
@@ -90,7 +85,6 @@ class MainActivity : AppCompatActivity() {
             else -> rgProxyType.check(R.id.rbNone)
         }
 
-        // 即時監聽狀態與日誌
         lifecycleScope.launch {
             BotService.isRunning.collect { running ->
                 btnToggle.text = if (running) "停止機器人" else "啟動機器人"
@@ -118,13 +112,11 @@ class MainActivity : AppCompatActivity() {
                 stopService(Intent(this, BotService::class.java))
                 return@setOnClickListener
             }
-
             val token = etToken.text.toString().trim()
             if (token.isEmpty()) {
                 toast("請先輸入 Bot Token！")
                 return@setOnClickListener
             }
-
             val proxyType = when (rgProxyType.checkedRadioButtonId) {
                 R.id.rbHttp -> "HTTP"
                 R.id.rbSocks -> "SOCKS"
@@ -164,7 +156,6 @@ class MainActivity : AppCompatActivity() {
             return svc to channelId
         }
 
-        // 1. 發訊息
         btnSendMessage.setOnClickListener {
             val (svc, channelId) = getReadyServiceAndChannel() ?: return@setOnClickListener
             val text = etMessageContent.text.toString().trim()
@@ -177,21 +168,20 @@ class MainActivity : AppCompatActivity() {
             toast("已發送訊息！")
         }
 
-        // 2. 發起抽獎
         btnStartGiveaway.setOnClickListener {
             val (svc, channelId) = getReadyServiceAndChannel() ?: return@setOnClickListener
             val prize = etGiveawayPrize.text.toString().trim()
+            val desc = etGiveawayDesc.text.toString().trim()
             val minutes = etGiveawayMinutes.text.toString().trim().toLongOrNull() ?: 1L
             val winners = etGiveawayWinners.text.toString().trim().toIntOrNull() ?: 1
             if (prize.isEmpty() || minutes <= 0 || winners <= 0) {
-                toast("請填寫正確的獎品名稱、分鐘數與得獎人數")
+                toast("請填寫正確的獎品名稱、分鐘數與獲獎人數")
                 return@setOnClickListener
             }
-            svc.createGiveaway(channelId, prize, minutes * 60_000L, winners)
-            toast("已發送抽獎面板！")
+            svc.createGiveaway(channelId, prize, desc, minutes * 60_000L, winners)
+            toast("已發起抽獎！")
         }
 
-        // 3. 發送開單面板
         btnSendTicketPanel.setOnClickListener {
             val (svc, channelId) = getReadyServiceAndChannel() ?: return@setOnClickListener
             val title = etTicketTitle.text.toString().trim().ifEmpty { "📩 客服支援與聯繫中心" }
@@ -201,31 +191,34 @@ class MainActivity : AppCompatActivity() {
             toast("已發送開單面板！")
         }
 
-        // 4. 發送領身分面板
         btnSendRolePanel.setOnClickListener {
             val (svc, channelId) = getReadyServiceAndChannel() ?: return@setOnClickListener
             val title = etRoleTitle.text.toString().trim().ifEmpty { "🏷️ 自助領取身分組" }
             val raw = etRoleEntries.text.toString().trim()
             if (raw.isEmpty()) {
-                toast("請輸入至少一組「身分組ID:按鈕名稱」")
+                toast("請輸入至少一組身分組名稱或 ID")
                 return@setOnClickListener
             }
             prefs.edit().putString("role_entries", raw).apply()
             val pairs = raw.lines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
                 .mapNotNull { line ->
                     val parts = line.split(":", "：", limit = 2)
                     if (parts.size == 2 && parts[0].trim().isNotEmpty() && parts[1].trim().isNotEmpty()) {
                         parts[0].trim() to parts[1].trim()
+                    } else if (parts.size == 1) {
+                        line to line
                     } else null
                 }
                 .take(5)
 
             if (pairs.isEmpty()) {
-                toast("格式不正確，請用「身分組ID:按鈕名稱」")
+                toast("格式不正確，請輸入身分組名稱或「名稱:按鈕文字」")
                 return@setOnClickListener
             }
             svc.sendRolePanel(channelId, title, pairs)
-            toast("已發送領身分面板！")
+            toast("正在發送領身分面板...")
         }
     }
 
