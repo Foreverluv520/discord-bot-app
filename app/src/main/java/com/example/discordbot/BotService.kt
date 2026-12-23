@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,28 +44,47 @@ class BotService : Service() {
     }
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var wakeLock: PowerManager.WakeLock? = null
     private var client: OkHttpClient? = null
     private var webSocket: WebSocket? = null
     private var heartbeatJob: Job? = null
+    private var reconnectJob: Job? = null
     private var lastSequence: Int? = null
+    private var shouldRun = false
+
     private var botToken = ""
+    private var proxyType = "NONE"
+    private var proxyHost = ""
+    private var proxyPort = 0
+
     private var api: DiscordApi? = null
+    private var giveawayManager: GiveawayManager? = null
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DiscordBot::WakeLock")
+        wakeLock?.acquire()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        botToken = intent?.getStringExtra("TOKEN") ?: ""
-        val proxyType = intent?.getStringExtra("PROXY_TYPE") ?: "NONE"
-        val proxyHost = intent?.getStringExtra("PROXY_HOST") ?: ""
-        val proxyPort = intent?.getIntExtra("PROXY_PORT", 0) ?: 0
+        val prefs = getSharedPreferences("bot_prefs", MODE_PRIVATE)
+        botToken = intent?.getStringExtra("TOKEN") ?: prefs.getString("token", "") ?: ""
+        proxyType = intent?.getStringExtra("PROXY_TYPE") ?: prefs.getString("proxy_type", "NONE") ?: "NONE"
+        proxyHost = intent?.getStringExtra("PROXY_HOST") ?: prefs.getString("proxy_host", "") ?: ""
+        proxyPort = intent?.getIntExtra("PROXY_PORT", 0) ?: (prefs.getString("proxy_port", "0")?.toIntOrNull() ?: 0)
+
+        if (botToken.isEmpty()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         startForegroundNotification()
+        shouldRun = true
         isRunning.value = true
-        appendLog("正在連線 Discord Gateway...")
-        startBot(proxyType, proxyHost, proxyPort)
+        initClientAndManagers()
+        connectGateway()
         return START_STICKY
     }
 
@@ -77,7 +97,7 @@ class BotService : Service() {
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("Discord Bot 運行中")
-            .setContentText("點擊回到控制台操作功能")
+            .setContentText("已啟用斷線自動重連與防休眠")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentIntent(pi)
             .build()
@@ -89,7 +109,8 @@ class BotService : Service() {
         }
     }
 
-    private fun startBot(proxyType: String, proxyHost: String, proxyPort: Int) {
+    private fun initClientAndManagers() {
+        if (client != null) return
         val builder = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS)
         if (proxyType != "NONE" && proxyHost.isNotEmpty() && proxyPort > 0) {
             val type = if (proxyType == "SOCKS") Proxy.Type.SOCKS else Proxy.Type.HTTP
@@ -98,8 +119,21 @@ class BotService : Service() {
         }
         val c = builder.build()
         client = c
-        api = DiscordApi(c, botToken, serviceScope) { appendLog(it) }
+        val dApi = DiscordApi(c, botToken, serviceScope) { appendLog(it) }
+        val gm = GiveawayManager(this, serviceScope, dApi) { appendLog(it) }
+        dApi.giveawayManager = gm
+        api = dApi
+        giveawayManager = gm
+    }
 
+    private fun connectGateway() {
+        if (!shouldRun) return
+        val c = client ?: return
+        reconnectJob?.cancel()
+        heartbeatJob?.cancel()
+        webSocket?.cancel()
+
+        appendLog("正在連線 Discord Gateway...")
         val request = Request.Builder().url("wss://gateway.discord.gg/?v=10&encoding=json").build()
         webSocket = c.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(ws: WebSocket, response: Response) {
@@ -109,14 +143,31 @@ class BotService : Service() {
                 handleGatewayMessage(ws, text)
             }
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
-                appendLog("❌ 連線失敗：${t.message}")
-                stopSelf()
+                appendLog("⚠️ 連線中斷：${t.message}")
+                scheduleReconnect()
             }
             override fun onClosed(ws: WebSocket, code: Int, reason: String) {
                 appendLog("連線已關閉 ($code)：$reason")
-                stopSelf()
+                if (code == 4004 || code in 4010..4014) {
+                    appendLog("❌ Token 無效或權限意圖未開啟，停止重連。")
+                    shouldRun = false
+                    stopSelf()
+                } else {
+                    scheduleReconnect()
+                }
             }
         })
+    }
+
+    private fun scheduleReconnect() {
+        heartbeatJob?.cancel()
+        botName.value = ""
+        if (!shouldRun || reconnectJob?.isActive == true) return
+        reconnectJob = serviceScope.launch {
+            appendLog("🔄 5 秒後自動重連...")
+            delay(5000)
+            if (shouldRun) connectGateway()
+        }
     }
 
     private fun handleGatewayMessage(ws: WebSocket, text: String) {
@@ -131,6 +182,10 @@ class BotService : Service() {
                 sendIdentify(ws)
             }
             1 -> sendHeartbeat(ws)
+            7, 9 -> {
+                appendLog("🔄 收到伺服器要求重連 (op=$op)...")
+                ws.close(1000, "Reconnect requested")
+            }
             0 -> {
                 val eventType = json.optString("t")
                 val data = json.optJSONObject("d") ?: return
@@ -140,10 +195,14 @@ class BotService : Service() {
                         val username = user.getString("username")
                         val uid = user.getString("id")
                         val aid = data.optJSONObject("application")?.optString("id") ?: uid
+                        val avatar = user.optString("avatar", "")
                         api?.botUserId = uid
                         api?.botAppId = aid
+                        api?.botDisplayName = username
+                        api?.botAvatarUrl = if (avatar.isNotEmpty()) "https://cdn.discordapp.com/avatars/$uid/$avatar.png" else ""
                         botName.value = username
                         appendLog("✅ 成功上線！機器人：$username")
+                        giveawayManager?.resumePendingTimers()
                     }
                     "MESSAGE_CREATE" -> handleMessageCreate(data)
                     "INTERACTION_CREATE" -> api?.handleInteraction(data)
@@ -175,6 +234,7 @@ class BotService : Service() {
     private fun handleMessageCreate(data: JSONObject) {
         val author = data.optJSONObject("author") ?: return
         if (author.optBoolean("bot", false)) return
+        val userId = author.optString("id", "")
         val username = author.optString("username", "未知用戶")
         val content = data.optString("content", "").trim()
         val channelId = data.optString("channel_id", "")
@@ -193,7 +253,7 @@ class BotService : Service() {
                         t.endsWith("h") -> (t.dropLast(1).toLongOrNull() ?: 0L) * 3_600_000L
                         else -> (t.toLongOrNull() ?: 0L) * 60_000L
                     }
-                    if (ms > 0) createGiveaway(channelId, parts[2], ms, 1)
+                    if (ms > 0) giveawayManager?.create(channelId, parts[2], "", ms, 1, userId)
                     else sendDiscordMessage(channelId, "格式範例：`!抽獎 5m Discord Nitro`")
                 }
             }
@@ -204,8 +264,8 @@ class BotService : Service() {
         api?.sendMessage(channelId, message)
     }
 
-    fun createGiveaway(channelId: String, prize: String, durationMs: Long, winnerCount: Int) {
-        api?.createGiveaway(channelId, prize, durationMs, winnerCount)
+    fun createGiveaway(channelId: String, prize: String, description: String, durationMs: Long, winnerCount: Int) {
+        giveawayManager?.create(channelId, prize, description, durationMs, winnerCount)
     }
 
     fun sendTicketPanel(channelId: String, title: String, supportRoleId: String) {
@@ -217,13 +277,16 @@ class BotService : Service() {
     }
 
     override fun onDestroy() {
+        shouldRun = false
         instance = null
         api = null
         isRunning.value = false
         botName.value = ""
+        reconnectJob?.cancel()
         heartbeatJob?.cancel()
         webSocket?.close(1000, "Service stopped")
         serviceScope.cancel()
+        if (wakeLock?.isHeld == true) wakeLock?.release()
         appendLog("機器人已停止。")
         super.onDestroy()
     }
