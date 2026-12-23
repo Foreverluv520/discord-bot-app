@@ -236,17 +236,28 @@ class DiscordApi(
     }
 
     private fun executeCall(req: Request): String? {
-        return try {
-            client.newCall(req).execute().use { resp ->
-                val respBody = resp.body?.string()
-                if (!resp.isSuccessful) {
-                    log("⚠️ API 錯誤 (${resp.code}): $respBody")
-                    null
-                } else respBody ?: ""
+        for (attempt in 1..3) {
+            try {
+                client.newCall(req).execute().use { resp ->
+                    val respBody = resp.body?.string()
+                    if (resp.isSuccessful) return respBody ?: ""
+                    if (resp.code in listOf(502, 503, 504) && attempt < 3) {
+                        log("⚠️ 網路忙線 (${resp.code})，自動重試 ($attempt/3)...")
+                    } else {
+                        log("⚠️ API 錯誤 (${resp.code}): $respBody")
+                        return null
+                    }
+                }
+            } catch (e: Exception) {
+                if (attempt < 3) {
+                    log("⚠️ 連線波動，自動重試 ($attempt/3)...")
+                } else {
+                    log("⚠️ 請求異常：${e.message}")
+                    return null
+                }
             }
-        } catch (e: Exception) {
-            log("⚠️ 請求異常：${e.message}")
-            null
+            try { Thread.sleep(500L * attempt) } catch (_: InterruptedException) {}
         }
+        return null
     }
 }
