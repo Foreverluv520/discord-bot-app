@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.*
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -91,12 +92,12 @@ class BotService : Service() {
     private fun startForegroundNotification() {
         val channelId = "discord_bot_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(channelId, "Discord Bot 運行狀態", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(channelId, "千羽運行狀態", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Discord Bot 運行中")
+            .setContentTitle("千羽 運行中")
             .setContentText("已啟用斷線自動重連與防休眠")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentIntent(pi)
@@ -227,10 +228,46 @@ class BotService : Service() {
         ws.send(JSONObject().put("op", 1).put("d", lastSequence ?: JSONObject.NULL).toString())
     }
 
+    private fun buildPresenceJson(): JSONObject {
+        val prefs = getSharedPreferences("bot_prefs", MODE_PRIVATE)
+        val status = prefs.getString("presence_status", "online") ?: "online"
+        val actType = prefs.getInt("activity_type", -1)
+        val actText = prefs.getString("activity_text", "") ?: ""
+        val activities = JSONArray()
+        if (actType >= 0 && actText.isNotEmpty()) {
+            activities.put(JSONObject().put("name", actText).put("type", actType))
+        }
+        return JSONObject()
+            .put("since", JSONObject.NULL)
+            .put("activities", activities)
+            .put("status", status)
+            .put("afk", false)
+    }
+
     private fun sendIdentify(ws: WebSocket) {
         val props = JSONObject().put("os", "android").put("browser", "android_bot").put("device", "android_bot")
-        val d = JSONObject().put("token", botToken).put("intents", 37377).put("properties", props)
+        val d = JSONObject()
+            .put("token", botToken)
+            .put("intents", 37377)
+            .put("properties", props)
+            .put("presence", buildPresenceJson())
         ws.send(JSONObject().put("op", 2).put("d", d).toString())
+    }
+
+    fun updatePresence(status: String, actType: Int, actText: String) {
+        val payload = JSONObject().put("op", 3).put("d", buildPresenceJson()).toString()
+        webSocket?.send(payload)
+        appendLog("🟢 已更新狀態：$status" + if (actType >= 0 && actText.isNotEmpty()) " ($actText)" else "")
+    }
+
+    fun updateBotName(name: String) {
+        api?.updateProfile(name, null) { newName, _ ->
+            if (newName.isNotEmpty()) botName.value = newName
+        }
+    }
+
+    fun updateBotAvatar(dataUri: String) {
+        api?.updateProfile(null, dataUri) { _, _ -> }
     }
 
     private fun handleMessageCreate(data: JSONObject) {
