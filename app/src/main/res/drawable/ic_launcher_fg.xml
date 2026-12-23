@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 天線圓球與天線桿 -->
+    <path
+        android:pathData="M54,27 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0"
+        android:fillColor="#00F5D4" />
+    <path
+        android:pathData="M52.5,30 L55.5,30 L55.5,36 L52.5,36 Z"
+        android:fillColor="#FFFFFF" />
+    <!-- 左右耳機/天線裝飾 -->
+    <path
+        android:pathData="M27,47 Q27,44 30,44 L32,44 L32,63 L30,63 Q27,63 27,60 Z"
+        android:fillColor="#00F5D4" />
+    <path
+        android:pathData="M76,44 L78,44 Q81,44 81,47 L81,60 Q81,63 78,63 L76,63 Z"
+        android:fillColor="#00F5D4" />
+    <!-- 機器人頭部外框 -->
+    <path
+        android:pathData="M32,40 Q32,35 37,35 L71,35 Q76,35 76,40 L76,67 Q76,73 70,73 L59,73 L54,79 L49,73 L38,73 Q32,73 32,67 Z"
+        android:fillColor="#FFFFFF" />
+    <!-- 深色螢幕面罩 -->
+    <path
+        android:pathData="M37,43 Q37,40 40,40 L68,40 Q71,40 71,43 L71,61 Q71,64 68,64 L40,64 Q37,64 37,61 Z"
+        android:fillColor="#1A1B3A" />
+    <!-- 發光雙眼 -->
+    <path
+        android:pathData="M46,51 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"
+        android:fillColor="#00F5D4" />
+    <path
+        android:pathData="M62,51 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"
+        android:fillColor="#00F5D4" />
+    <!-- 微笑弧線 -->
+    <path
+        android:pathData="M48,58 Q54,62 60,58"
+        android:strokeWidth="2.2"
+        android:strokeColor="#00F5D4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>
