@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutFeatures"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#5865F2" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📌 目標頻道 ID (以下操作皆發送至此頻道)" android:textColor="#F2F3F5" android:textSize="14sp" android:textStyle="bold" />
+                <EditText android:id="@+id/etChannelId" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_input" android:hint="長按 Discord 頻道 -> 複製頻道 ID" android:inputType="number" android:padding="11dp" android:singleLine="true" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#2E3035" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📣 發送訊息" android:textColor="#F2F3F5" android:textSize="15sp" android:textStyle="bold" />
+                <EditText android:id="@+id/etMessageContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_input" android:gravity="top" android:hint="輸入要讓機器人發送的訊息..." android:minLines="2" android:padding="11dp" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <Button android:id="@+id/btnSendMessage" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="10dp" android:backgroundTint="#5865F2" android:text="發送訊息到頻道" android:textColor="#FFFFFF" app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#2E3035" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎁 抽獎功能" android:textColor="#F2F3F5" android:textSize="15sp" android:textStyle="bold" />
+                <EditText android:id="@+id/etGiveawayPrize" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_input" android:hint="獎品名稱 (例如：rg)" android:padding="10dp" android:singleLine="true" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <EditText android:id="@+id/etGiveawayDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="@drawable/bg_input" android:hint="抽獎說明 (選填)" android:padding="10dp" android:singleLine="true" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                    <EditText android:id="@+id/etGiveawayMinutes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_input" android:hint="分鐘數" android:inputType="number" android:padding="10dp" android:text="1" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                    <EditText android:id="@+id/etGiveawayWinners" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/bg_input" android:hint="獲獎人數" android:inputType="number" android:padding="10dp" android:text="1" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                </LinearLayout>
+                <Button android:id="@+id/btnStartGiveaway" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="10dp" android:backgroundTint="#248046" android:text="發起抽獎活動" android:textColor="#FFFFFF" app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#2E3035" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📊 發起投票 (即時進度條)" android:textColor="#F2F3F5" android:textSize="15sp" android:textStyle="bold" />
+                <EditText android:id="@+id/etPollQuestion" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_input" android:hint="投票題目 (如：今晚玩什麼？)" android:padding="10dp" android:singleLine="true" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <EditText android:id="@+id/etPollOptions" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="@drawable/bg_input" android:gravity="top" android:hint="每行一個選項 (2~5個)\n例如：\n特戰英豪\nMinecraft" android:minLines="3" android:padding="10dp" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <Button android:id="@+id/btnStartPoll" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="10dp" android:backgroundTint="#5865F2" android:text="發送投票面板" android:textColor="#FFFFFF" app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#2E3035" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎫 開單與 🏷️ 領身分面板" android:textColor="#F2F3F5" android:textSize="15sp" android:textStyle="bold" />
+                <EditText android:id="@+id/etTicketTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_input" android:hint="開單面板標題" android:padding="10dp" android:singleLine="true" android:text="📩 客服支援與聯繫中心" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <EditText android:id="@+id/etSupportRoleId" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="@drawable/bg_input" android:hint="客服身分組 ID (選填)" android:inputType="number" android:padding="10dp" android:singleLine="true" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <Button android:id="@+id/btnSendTicketPanel" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:backgroundTint="#00897B" android:text="發送開單面板" android:textColor="#FFFFFF" app:cornerRadius="10dp" />
+
+                <EditText android:id="@+id/etRoleTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_input" android:hint="領身分面板標題" android:padding="10dp" android:singleLine="true" android:text="🏷️ 自助領取身分組" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <EditText android:id="@+id/etRoleEntries" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="@drawable/bg_input" android:gravity="top" android:hint="身分組名稱 或 名稱:按鈕文字 (每行一組，最多5行)" android:minLines="3" android:padding="10dp" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="14sp" />
+                <Button android:id="@+id/btnSendRolePanel" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:backgroundTint="#5865F2" android:text="發送領身分面板" android:textColor="#FFFFFF" app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="20dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#2E3035" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💬 自訂關鍵字自動回覆" android:textColor="#F2F3F5" android:textSize="15sp" android:textStyle="bold" />
+                <EditText android:id="@+id/etAutoReplies" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_input" android:gravity="top" android:hint="格式：關鍵字:回覆內容 (每行一組)\n開頭加 * 代表「包含關鍵字就觸發」\n例如：\n*早安:早安呀！今天也要加油喔\n官網:https://discord.com" android:minLines="4" android:padding="10dp" android:textColor="#F2F3F5" android:textColorHint="#72767D" android:textSize="13sp" />
+                <Button android:id="@+id/btnSaveAutoReplies" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:backgroundTint="#248046" android:text="儲存自動回覆規則" android:textColor="#FFFFFF" app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>
