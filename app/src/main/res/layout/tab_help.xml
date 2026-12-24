@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutHelp"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#5865F2" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📖 Discord 文字指令總覽" android:textColor="#F2F3F5" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" android:text="• !help / !指令 — 在頻道發送精美指令手冊卡片\n• !ping — 測試機器人連線狀態\n• !抽獎 10m 獎品 — 發起抽獎 (支援 s/m/h)\n• !投票 題目 | 選項1 | 選項2 — 發起按鈕投票\n• !清除 10 — 批量刪除訊息 (限管理員，1~99)\n• !說 內容 — 機器人代發並刪原訊 (限管理員)\n• !運勢 — 每日運勢占卜\n• !選擇 A B C — 隨機幫你選一個\n• !擲骰 [數字] — 擲 1~N 點骰子 (預設6)\n• !頭像 [@用戶] — 顯示高清頭像" android:textColor="#DBDEE1" android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#2E3035" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🛠️ 權限與 ID 取得小教學" android:textColor="#F2F3F5" android:textSize="15sp" android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" android:text="1. 複製頻道 ID：Discord 設定 -> 進階 -> 開啟「開發者模式」，長按頻道最下方即可複製。\n2. 權限設定：開單需「管理頻道」；領身分組需「管理身分組」且機器人身分組必須拉到目標身分組上方。\n3. 換名提醒：Discord 限制機器人全域改名每小時約 2 次。" android:textColor="#B5BAC1" android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="20dp" app:cardBackgroundColor="#1E1F22" app:cardCornerRadius="14dp" app:strokeColor="#2E3035" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔋 長時間不斷線秘訣" android:textColor="#F2F3F5" android:textSize="15sp" android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" android:text="• 台灣正常網路選「無代理」最快最穩。\n• 請到手機應用程式資訊將千羽設為「電池無限制」＋開啟「自啟動」。\n• 在多工後台卡片把千羽「上鎖 🔒」避免被清理。" android:textColor="#B5BAC1" android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>
