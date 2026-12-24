@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutLogs"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:visibility="gone">
+    <Button android:id="@+id/btnClearLogs" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_gravity="end" android:layout_marginBottom="6dp" android:backgroundTint="#DA373C" android:text="清空日誌" android:textColor="#FFFFFF" android:textSize="12sp" app:cornerRadius="10dp" />
+    <ScrollView android:id="@+id/scrollViewLogs" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="@drawable/bg_input" android:padding="12dp">
+        <TextView android:id="@+id/tvLogs" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" android:text="尚未啟動..." android:textColor="#00FF99" android:textSize="12.5sp" />
+    </ScrollView>
+</LinearLayout>
