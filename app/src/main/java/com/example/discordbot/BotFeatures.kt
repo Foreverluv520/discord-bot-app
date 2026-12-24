@@ -79,15 +79,13 @@ class BotFeatures(
             }
             append("👥 總投票數：**$total** 票（再次點擊相同選項可取消）")
         }
-        val embed = JSONObject().put("title", "📊 $questionOrTitle(poll.question)").put("description", desc).put("color", 0x5865F2)
+        val embed = JSONObject().put("title", "📊 ${poll.question}").put("description", desc).put("color", 0x5865F2)
         val row = JSONArray()
         poll.options.forEachIndexed { i, opt ->
             row.put(JSONObject().put("type", 2).put("style", 1).put("label", "${i + 1}. ${opt.take(20)}").put("custom_id", "poll_vote:${poll.id}:$i"))
         }
         return JSONObject().put("embeds", JSONArray().put(embed)).put("components", JSONArray().put(JSONObject().put("type", 1).put("components", row)))
     }
-
-    private fun questionOrTitle(q: String): String = q
 
     fun handleMessage(data: JSONObject, giveawayManager: GiveawayManager?): Boolean {
         val author = data.optJSONObject("author") ?: return false
@@ -100,14 +98,8 @@ class BotFeatures(
         val member = data.optJSONObject("member")
 
         when {
-            content.equals("!help", true) || content == "!指令" -> {
-                sendHelpEmbed(channelId)
-                return true
-            }
-            content.equals("!ping", true) -> {
-                api.sendMessage(channelId, "Pong! 千羽正在手機上運行中 📱")
-                return true
-            }
+            content.equals("!help", true) || content == "!指令" -> { sendHelpEmbed(channelId); return true }
+            content.equals("!ping", true) -> { api.sendMessage(channelId, "Pong! 千羽正在手機上運行中 📱"); return true }
             content.startsWith("!抽獎 ") -> {
                 val parts = content.split(" ", limit = 3)
                 if (parts.size == 3) {
@@ -131,11 +123,8 @@ class BotFeatures(
             }
             content.startsWith("!清除 ") || content.startsWith("!clear ") -> {
                 val count = content.substringAfter(" ").trim().toIntOrNull()
-                if (count == null || count !in 1..99) {
-                    api.sendMessage(channelId, "請輸入 1～99 的數量，例如：`!清除 10`")
-                } else if (guildId.isNotEmpty()) {
-                    scope.launch { bulkDelete(guildId, channelId, msgId, userId, member, count) }
-                }
+                if (count == null || count !in 1..99) api.sendMessage(channelId, "請輸入 1～99 的數量，例如：`!清除 10`")
+                else if (guildId.isNotEmpty()) scope.launch { bulkDelete(guildId, channelId, msgId, userId, member, count) }
                 return true
             }
             content.startsWith("!說 ") -> {
@@ -145,9 +134,7 @@ class BotFeatures(
                         if (hasManagePerm(guildId, userId, member)) {
                             api.deleteJson("https://discord.com/api/v10/channels/$channelId/messages/$msgId")
                             api.sendMessage(channelId, sayText)
-                        } else {
-                            api.sendMessage(channelId, "❌ 只有管理員可以使用 `!說` 指令！")
-                        }
+                        } else api.sendMessage(channelId, "❌ 只有管理員可以使用 `!說` 指令！")
                     }
                 }
                 return true
@@ -161,7 +148,7 @@ class BotFeatures(
                     "🌤️ **末吉** — 保持耐心，好運就在轉角處！",
                     "🌧️ **小凶** — 今天低調一點，早點休息明天會更好！"
                 )
-                val idx = Math.abs((userId + today).hashCode()) % fortunes.size
+                val idx = ((userId + today).hashCode() and 0x7fffffff) % fortunes.size
                 api.sendMessage(channelId, "🔮 <@$userId> 今日運勢：${fortunes[idx]}")
                 return true
             }
@@ -190,7 +177,6 @@ class BotFeatures(
             }
         }
 
-        // 自訂關鍵字自動回覆比對
         val rulesRaw = replyPrefs.getString("rules", "") ?: ""
         for (line in rulesRaw.lines()) {
             val parts = line.split(":", "：", limit = 2)
@@ -198,15 +184,8 @@ class BotFeatures(
             val key = parts[0].trim()
             val reply = parts[1].trim()
             if (key.isEmpty() || reply.isEmpty()) continue
-            val matched = if (key.startsWith("*")) {
-                content.contains(key.drop(1), ignoreCase = true)
-            } else {
-                content.equals(key, ignoreCase = true)
-            }
-            if (matched) {
-                api.sendMessage(channelId, reply)
-                return true
-            }
+            val matched = if (key.startsWith("*")) content.contains(key.drop(1), ignoreCase = true) else content.equals(key, ignoreCase = true)
+            if (matched) { api.sendMessage(channelId, reply); return true }
         }
         return false
     }
@@ -252,20 +231,14 @@ class BotFeatures(
     }
 
     private suspend fun bulkDelete(guildId: String, channelId: String, cmdMsgId: String, userId: String, member: JSONObject?, count: Int) {
-        if (!hasManagePerm(guildId, userId, member)) {
-            api.sendMessage(channelId, "❌ 你沒有「管理訊息」權限！")
-            return
-        }
+        if (!hasManagePerm(guildId, userId, member)) { api.sendMessage(channelId, "❌ 你沒有「管理訊息」權限！"); return }
         val fetchLimit = (count + 1).coerceAtMost(100)
         val msgsStr = api.getJson("https://discord.com/api/v10/channels/$channelId/messages?limit=$fetchLimit") ?: return
         val arr = JSONArray(msgsStr)
         val ids = mutableListOf<String>()
         for (i in 0 until arr.length()) ids.add(arr.getJSONObject(i).getString("id"))
 
-        if (ids.size <= 1) {
-            api.deleteJson("https://discord.com/api/v10/channels/$channelId/messages/$cmdMsgId")
-            return
-        }
+        if (ids.size <= 1) { api.deleteJson("https://discord.com/api/v10/channels/$channelId/messages/$cmdMsgId"); return }
         val res = api.postJson("https://discord.com/api/v10/channels/$channelId/messages/bulk-delete", JSONObject().put("messages", JSONArray(ids)))
         if (res != null) {
             val note = api.postJson("https://discord.com/api/v10/channels/$channelId/messages", JSONObject().put("content", "🧹 已清除 ${ids.size - 1} 則訊息！"))
